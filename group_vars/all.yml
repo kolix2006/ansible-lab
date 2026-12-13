@@ -1,0 +1,25 @@
+---
+packages_to_install:
+  - nginx
+  - git
+  - curl
+  - zip
+  - unzip
+
+web_directories:
+  - /var/www/myapp
+  - /var/www/myapp/html
+  - /var/www/myapp/logs
+  - /var/www/myapp/backups
+
+app_config:
+  name: myapp
+  port: 8080
+  environment: production
+  owner: www-data
+
+services:
+  nginx:
+    name: nginx
+    state: started
+    enabled: true

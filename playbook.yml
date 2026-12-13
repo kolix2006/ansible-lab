@@ -1,18 +1,59 @@
 ---
-- name: Configure Nginx on managed node
+- name: Configure web server with loops, blocks and handlers
   hosts: servers
   become: true
 
   tasks:
-    - name: Install Nginx
+    - name: Install required packages
       ansible.builtin.apt:
-        name: nginx
+        name: "{{ item }}"
         state: present
         update_cache: true
         cache_valid_time: 3600
+      loop: "{{ packages_to_install }}"
 
-    - name: Ensure Nginx service is running and enabled
+    - name: Create web directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: "{{ app_config.owner }}"
+        group: "{{ app_config.owner }}"
+        mode: "0755"
+      loop: "{{ web_directories }}"
+
+    - name: Ubuntu-specific configuration
+      when: ansible_facts['distribution'] == "Ubuntu"
+      block:
+        - name: Deploy nginx site config from template
+          ansible.builtin.template:
+            src: nginx-site.conf.j2
+            dest: /etc/nginx/sites-available/myapp.conf
+            owner: root
+            group: root
+            mode: "0644"
+          notify: "nginx config changed"
+
+        - name: Enable nginx site
+          ansible.builtin.file:
+            src: /etc/nginx/sites-available/myapp.conf
+            dest: /etc/nginx/sites-enabled/myapp.conf
+            state: link
+          notify: "nginx config changed"
+
+    - name: Ensure nginx is running and enabled
+      ansible.builtin.service:
+        name: "{{ services.nginx.name }}"
+        state: "{{ services.nginx.state }}"
+        enabled: "{{ services.nginx.enabled }}"
+
+  handlers:
+    - name: Reload nginx on config change
       ansible.builtin.service:
         name: nginx
-        state: started
-        enabled: true
+        state: reloaded
+      listen: "nginx config changed"
+
+    - name: Log nginx config change
+      ansible.builtin.debug:
+        msg: "Nginx configuration was updated — service reloaded."
+      listen: "nginx config changed"

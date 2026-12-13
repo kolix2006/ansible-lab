@@ -1,0 +1,14 @@
+server {
+    listen {{ app_config.port }};
+    server_name localhost;
+
+    root /var/www/{{ app_config.name }}/html;
+    index index.html;
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+
+    access_log /var/www/{{ app_config.name }}/logs/access.log;
+    error_log  /var/www/{{ app_config.name }}/logs/error.log;
+}
